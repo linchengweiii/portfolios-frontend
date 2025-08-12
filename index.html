@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolio Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        h1 {
+            color: #2d3748;
+            font-size: 2.5rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 30px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .loading {
+            text-align: center;
+            font-size: 1.2rem;
+            color: #4a5568;
+            padding: 40px;
+        }
+
+        .error {
+            background: #fed7d7;
+            border: 1px solid #feb2b2;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            color: #c53030;
+            text-align: center;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .summary-item {
+            background: linear-gradient(135deg, #f7fafc, #edf2f7);
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .summary-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .summary-label {
+            font-size: 0.9rem;
+            color: #718096;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .summary-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #2d3748;
+        }
+
+        .positive {
+            color: #38a169;
+        }
+
+        .negative {
+            color: #e53e3e;
+        }
+
+        .positions-section {
+            margin-top: 40px;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .allocation-bar-container {
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .allocation-bar {
+            display: flex;
+            height: 60px;
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .hover-label {
+            position: absolute;
+            top: -45px;
+            left: 0;
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            pointer-events: none;
+            opacity: 0;
+            transform: translateX(-50%) translateY(-5px);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            white-space: nowrap;
+            z-index: 100;
+        }
+
+        .hover-label:before {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-top: 5px solid rgba(0, 0, 0, 0.9);
+        }
+
+        .hover-label.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .allocation-segment {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border-right: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .allocation-segment:last-child {
+            border-right: none;
+        }
+
+        .allocation-segment:hover {
+            filter: brightness(1.1);
+            transform: scaleY(1.05);
+        }
+
+        .legend {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 40px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 15px;
+            background: linear-gradient(135deg, #f7fafc, #edf2f7);
+            border-radius: 10px;
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s ease;
+        }
+
+        .legend-item:hover {
+            transform: translateY(-1px);
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+
+        .legend-symbol {
+            font-weight: 700;
+            color: #2d3748;
+            min-width: 50px;
+        }
+
+        .legend-percentage {
+            margin-left: auto;
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        /* New styles for the positions table */
+        .positions-table {
+            margin-top: 40px;
+        }
+
+        .table-container {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        th {
+            padding: 20px 15px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        th:last-child, td:last-child {
+            text-align: right;
+        }
+
+        tbody tr {
+            transition: background-color 0.2s ease;
+        }
+
+        tbody tr:hover {
+            background-color: rgba(102, 126, 234, 0.05);
+        }
+
+        tbody tr:nth-child(even) {
+            background-color: rgba(0, 0, 0, 0.02);
+        }
+
+        td {
+            padding: 18px 15px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+            font-size: 0.95rem;
+        }
+
+        .symbol-cell {
+            font-weight: 700;
+            color: #2d3748;
+            font-size: 1rem;
+        }
+
+        .currency-cell {
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        .shares-cell {
+            color: #718096;
+            font-size: 0.9rem;
+        }
+
+        .percentage-cell {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .as-of {
+            text-align: center;
+            color: #718096;
+            font-size: 0.9rem;
+            margin-top: 30px;
+            font-style: italic;
+        }
+
+        .refresh-btn {
+            display: block;
+            margin: 30px auto 0;
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .refresh-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        @media (max-width: 768px) {
+            .table-container {
+                overflow-x: auto;
+            }
+            
+            table {
+                min-width: 700px;
+            }
+            
+            th, td {
+                padding: 12px 10px;
+                font-size: 0.85rem;
+            }
+            
+            .symbol-cell {
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>Portfolio Dashboard</h1>
+            <div id="content">
+                <div class="loading">Loading portfolio data...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let portfolioData = null;
+
+        async function fetchPortfolioData() {
+            const contentDiv = document.getElementById('content');
+            contentDiv.innerHTML = '<div class="loading">Loading portfolio data...</div>';
+
+            try {
+                // const baseURL = 'localhost:8080';
+                const baseURL = 'linchengwei.synology.me:7070';
+                const response = await fetch(`http://${baseURL}/summary`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                portfolioData = await response.json();
+                renderPortfolio();
+            } catch (error) {
+                console.error('Error fetching data:', error);
+                contentDiv.innerHTML = `
+                    <div class="error">
+                        <h3>Error loading portfolio data</h3>
+                        <p>${error.message}</p>
+                        <p>Please check if the server is running and accessible.</p>
+                        <button class="refresh-btn" onclick="fetchPortfolioData()" style="margin-top: 15px;">
+                            Try Again
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                minimumFractionDigits: 2
+            }).format(value);
+        }
+
+        function formatPercentage(value) {
+            return `${value >= 0 ? '+' : ''}${value.toFixed(2)}%`;
+        }
+
+        function formatShares(shares) {
+            return shares.toLocaleString('en-US', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 5
+            });
+        }
+
+        function formatDate(dateString) {
+            return new Date(dateString).toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function renderPortfolio() {
+            const { total_invested, total_market_value, total_unrealized_pl, total_unrealized_pl_percent, positions, as_of } = portfolioData;
+            
+            const plClass = total_unrealized_pl >= 0 ? 'positive' : 'negative';
+            
+            const html = `
+                <div class="summary-grid">
+                    <div class="summary-item">
+                        <div class="summary-label">Total Invested</div>
+                        <div class="summary-value">${formatCurrency(total_invested)}</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-label">Market Value</div>
+                        <div class="summary-value">${formatCurrency(total_market_value)}</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-label">Unrealized P&L</div>
+                        <div class="summary-value ${plClass}">${formatCurrency(total_unrealized_pl)}</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-label">Return</div>
+                        <div class="summary-value ${plClass}">${formatPercentage(total_unrealized_pl_percent)}</div>
+                    </div>
+                </div>
+
+                <div class="positions-section">
+                    <h2 class="section-title">Portfolio Allocation</h2>
+                    
+                    <div class="allocation-bar-container">
+                        <div class="hover-label" id="hoverLabel"></div>
+                        <div class="allocation-bar">
+                            ${positions.map((position, index) => {
+                                const colors = ['#4299e1', '#38a169', '#ed8936', '#9f7aea', '#ef4444', '#06b6d4'];
+                                const color = colors[index % colors.length];
+                                return `
+                                    <div class="allocation-segment" 
+                                         style="width: ${position.weight_percent_by_market_value}%; background-color: ${color};"
+                                         title="${position.symbol}: ${position.weight_percent_by_market_value.toFixed(1)}%"
+                                         onmouseenter="showHoverLabel(this, '${position.symbol}', '${position.weight_percent_by_market_value.toFixed(1)}%')"
+                                         onmouseleave="hideHoverLabel()">
+                                        ${position.weight_percent_by_market_value > 8 ? position.weight_percent_by_market_value.toFixed(1) + '%' : ''}
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+
+                    <div class="legend">
+                        ${positions.map((position, index) => {
+                            const colors = ['#4299e1', '#38a169', '#ed8936', '#9f7aea', '#ef4444', '#06b6d4'];
+                            const color = colors[index % colors.length];
+                            return `
+                                <div class="legend-item">
+                                    <div class="legend-color" style="background-color: ${color};"></div>
+                                    <span class="legend-symbol">${position.symbol}</span>
+                                    <span class="legend-percentage">${position.weight_percent_by_market_value.toFixed(1)}%</span>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+
+                <div class="positions-table">
+                    <h2 class="section-title">Position Details</h2>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Symbol</th>
+                                    <th>Weight</th>
+                                    <th>P&L</th>
+                                    <th>P&L %</th>
+                                    <th>Market Value</th>
+                                    <th>Invested</th>
+                                    <th>Shares</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${positions.map(position => {
+                                    const plClass = position.unrealized_pl >= 0 ? 'positive' : 'negative';
+                                    return `
+                                        <tr>
+                                            <td class="symbol-cell">${position.symbol}</td>
+                                            <td class="percentage-cell">${position.weight_percent_by_market_value.toFixed(1)}%</td>
+                                            <td class="currency-cell ${plClass}">${formatCurrency(position.unrealized_pl)}</td>
+                                            <td class="percentage-cell ${plClass}">${formatPercentage(position.unrealized_pl_percent)}</td>
+                                            <td class="currency-cell">${formatCurrency(position.market_value)}</td>
+                                            <td class="currency-cell">${formatCurrency(position.invested)}</td>
+                                            <td class="shares-cell">${formatShares(position.shares)}</td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="as-of">
+                    Last updated: ${formatDate(as_of)}
+                </div>
+
+                <button class="refresh-btn" onclick="fetchPortfolioData()">Refresh Data</button>
+            `;
+            
+            document.getElementById('content').innerHTML = html;
+        }
+
+        function showHoverLabel(element, symbol, percentage) {
+            const label = document.getElementById('hoverLabel');
+            const container = element.closest('.allocation-bar-container');
+            const containerRect = container.getBoundingClientRect();
+            const elementRect = element.getBoundingClientRect();
+            
+            // Calculate the center position of the current segment
+            const segmentCenter = (elementRect.left + elementRect.right) / 2 - containerRect.left;
+            
+            label.textContent = `${symbol}: ${percentage}`;
+            label.style.left = segmentCenter + 'px';
+            label.classList.add('show');
+        }
+
+        function hideHoverLabel() {
+            const label = document.getElementById('hoverLabel');
+            label.classList.remove('show');
+        }
+
+        // Initial load
+        fetchPortfolioData();
+
+        // Auto-refresh every 5 minutes
+        setInterval(fetchPortfolioData, 5 * 60 * 1000);
+    </script>
+</body>
+</html>
